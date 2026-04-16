@@ -1,3 +1,10 @@
 streamlit
 pandas
+requests
+beautifulsoup4
+lxml
+openpyxl
 pyTelegramBotAPI
+SQLAlchemy
+sqlalchemy
+
