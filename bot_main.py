@@ -4,18 +4,16 @@ import os
 import sqlite3
 import threading
 import time
+from main import start_scraping # استدعاء الدالة مباشرة لضمان الاستقرار
 
-# 1. جلب التوكن من إعدادات Render
+# 1. إعداد البوت
 API_TOKEN = os.getenv("API_TOKEN")
-
-# 2. تعريف البوت (تأكد أن هذا السطر موجود قبل سطر الحذف)
 bot = telebot.TeleBot(API_TOKEN)
 
-# 3. 🔥 السطر السحري لطرد أي نسخة أخرى معلقة
+# 🔥 السطر السحري: حذف أي اتصال قديم وتنظيف الرسائل المعلقة
 bot.delete_webhook(drop_pending_updates=True)
 
-
-# 2. إنشاء قاعدة بيانات العملاء (محلية مؤقتاً)
+# 2. إنشاء قاعدة بيانات العملاء
 def init_leads_db():
     try:
         conn = sqlite3.connect('leads.db')
@@ -23,9 +21,7 @@ def init_leads_db():
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS leads (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT,
-                phone TEXT,
-                user_id INTEGER,
+                name TEXT, phone TEXT, user_id INTEGER,
                 date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
@@ -36,33 +32,30 @@ def init_leads_db():
 
 init_leads_db()
 
-# 3. دالة تشغيل الرادار (main.py) في الخلفية
+# 3. دالة تشغيل الرادار في الخلفية
 def run_radar_loop():
-    # ننتظر قليلاً قبل أول دورة لضمان استقرار السيرفر
-    time.sleep(10)
+    time.sleep(15) # انتظار استقرار السيرفر
     while True:
         try:
             print("🔄 الرادار يبدأ الآن في فحص العقارات الجديدة...")
-            # تشغيل الملف الرئيسي الذي يسحب البيانات
-            os.system("python main.py")
-            print("💤 انتهى الفحص. الرادار في وضع الاستعداد لمدة 15 دقيقة...")
-            time.sleep(900) # فحص كل ربع ساعة
+            start_scraping() # استدعاء الدالة مباشرة بدلاً من os.system
+            print("💤 انتهى الفحص. استراحة لمدة 15 من الدقائق...")
+            time.sleep(900) 
         except Exception as e:
             print(f"⚠️ خطأ في دورة الرادار: {e}")
             time.sleep(60)
 
-# تشغيل الرادار في مسار منفصل (Thread) لكي لا يعطل ردود البوت
 radar_thread = threading.Thread(target=run_radar_loop)
 radar_thread.daemon = True
 radar_thread.start()
 
-# 4. أوامر البوت التفاعلية
+# 4. أوامر البوت
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
     try:
         markup = types.InlineKeyboardMarkup()
-        # رابط منصة Render الخاصة بك (يجب تغييره لرابط موقعك الحقيقي)
-        web_app_url = os.getenv("https://saudi-aqar-radar-app.onrender.com")
+        # ✅ تصحيح استدعاء الرابط
+        web_app_url = "https://saudi-aqar-radar-app.onrender.com"
 
         btn_platform = types.InlineKeyboardButton(text="🌐 فتح المنصة الذكية", web_app=types.WebAppInfo(url=web_app_url))
         btn_request = types.InlineKeyboardButton("📞 طلب تواصل من مستشار", callback_data="contact_me")
@@ -72,46 +65,37 @@ def send_welcome(message):
 
         bot.send_message(message.chat.id,
                          f"🏠 أهلاً بك {message.from_user.first_name} في رادار العقار السعودي.\n\n"
-                         "أنا مساعدك الذكي للعثور على أفضل الفرص العقارية.\n"
-                         "اضغط على الزر أدناه لتصفح المنصة بالصور والتحليلات.",
+                         "أنا مساعدك الذكي للعثور على أفضل الفرص العقارية.",
                          reply_markup=markup)
     except Exception as e:
-        print(f"❌ خطأ في تنفيذ أمر START: {e}")
+        print(f"❌ خطأ في START: {e}")
 
 @bot.callback_query_handler(func=lambda call: call.data == "contact_me")
 def get_phone(call):
-    try:
-        markup = types.ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
-        button = types.KeyboardButton("📱 مشاركة رقم جوالي للمعاينة", request_contact=True)
-        markup.add(button)
-        bot.send_message(call.message.chat.id, "فضلاً اضغط على الزر أدناه لمشاركة رقمك وسنتصل بك فوراً:", reply_markup=markup)
-    except Exception as e:
-        print(f"❌ خطأ في طلب الهاتف: {e}")
+    markup = types.ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+    button = types.KeyboardButton("📱 مشاركة رقم جوالي للمعاينة", request_contact=True)
+    markup.add(button)
+    bot.send_message(call.message.chat.id, "فضلاً اضغط على الزر أدناه لمشاركة رقمك:", reply_markup=markup)
 
 @bot.message_handler(content_types=['contact'])
 def save_contact(message):
-    if message.contact is not None:
-        phone = message.contact.phone_number
-        name = message.contact.first_name
-        user_id = message.from_user.id
-
+    if message.contact:
         try:
             conn = sqlite3.connect('leads.db')
             cursor = conn.cursor()
             cursor.execute('INSERT INTO leads (name, phone, user_id) VALUES (?, ?, ?)',
-                           (name, phone, user_id))
+                           (message.contact.first_name, message.contact.phone_number, message.from_user.id))
             conn.commit()
             conn.close()
-
-            bot.send_message(message.chat.id,
-                             f"✅ شكرًا لك يا {name}! تم استلام طلبك بنجاح، وسيتواصل معك مستشارنا العقاري قريبًا.")
-            print(f"🔥 تم حفظ عميل جديد: {name} - {phone}")
+            bot.send_message(message.chat.id, "✅ شكرًا لك! سيتم التواصل معك قريبًا.")
         except Exception as e:
-            print(f"❌ فشل حفظ العميل في DB: {e}")
+            print(f"❌ فشل حفظ العميل: {e}")
 
-# 5. تشغيل البوت
+# 5. التشغيل
 if __name__ == "__main__":
-    print("✅ البوت مستعد للرد الآن 24/7...")
+    print("✅ البوت يعمل الآن بنجاح...")
+    bot.infinity_polling(timeout=60, long_polling_timeout=60)
+
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
 
 
