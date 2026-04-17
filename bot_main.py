@@ -6,7 +6,7 @@ import threading
 import time
 
 # 1. إعداد البوت - يفضل جلب التوكن من Environment Variables
-API_TOKEN = os.getenv("API_TOKEN", "8637304590:AAGBMvbCVkx4bmFaVUk1AHkr31iBCdyM-eo")
+API_TOKEN = os.getenv("API_TOKEN")
 bot = telebot.TeleBot(API_TOKEN)
 
 # 2. إنشاء قاعدة بيانات العملاء (محلية مؤقتاً)
