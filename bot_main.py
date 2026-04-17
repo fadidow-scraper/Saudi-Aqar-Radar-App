@@ -5,9 +5,15 @@ import sqlite3
 import threading
 import time
 
-# 1. إعداد البوت - يفضل جلب التوكن من Environment Variables
+# 1. جلب التوكن من إعدادات Render
 API_TOKEN = os.getenv("API_TOKEN")
+
+# 2. تعريف البوت (تأكد أن هذا السطر موجود قبل سطر الحذف)
 bot = telebot.TeleBot(API_TOKEN)
+
+# 3. 🔥 السطر السحري لطرد أي نسخة أخرى معلقة
+bot.delete_webhook(drop_pending_updates=True)
+
 
 # 2. إنشاء قاعدة بيانات العملاء (محلية مؤقتاً)
 def init_leads_db():
