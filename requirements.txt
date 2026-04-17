@@ -10,4 +10,5 @@ sqlalchemy
 arabic-reshaper
 python-bidi
 matplotlib
+psycopg2-binary
 
