@@ -56,7 +56,7 @@ def send_welcome(message):
     try:
         markup = types.InlineKeyboardMarkup()
         # رابط منصة Render الخاصة بك (يجب تغييره لرابط موقعك الحقيقي)
-        web_app_url = os.getenv("WEB_APP_URL", "https://onrender.com")
+        web_app_url = os.getenv("https://saudi-aqar-radar-app.onrender.com")
 
         btn_platform = types.InlineKeyboardButton(text="🌐 فتح المنصة الذكية", web_app=types.WebAppInfo(url=web_app_url))
         btn_request = types.InlineKeyboardButton("📞 طلب تواصل من مستشار", callback_data="contact_me")
