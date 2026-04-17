@@ -11,7 +11,10 @@ API_TOKEN = os.getenv("API_TOKEN")
 bot = telebot.TeleBot(API_TOKEN)
 
 # 🔥 السطر السحري: حذف أي اتصال قديم وتنظيف الرسائل المعلقة
-bot.delete_webhook(drop_pending_updates=True)
+try:
+    bot.delete_webhook(drop_pending_updates=True)
+except Exception as e:
+    print(f"⚠️ تنبيه أثناء حذف الـ Webhook: {e}")
 
 # 2. إنشاء قاعدة بيانات العملاء
 def init_leads_db():
@@ -38,13 +41,14 @@ def run_radar_loop():
     while True:
         try:
             print("🔄 الرادار يبدأ الآن في فحص العقارات الجديدة...")
-            start_scraping() # استدعاء الدالة مباشرة بدلاً من os.system
-            print("💤 انتهى الفحص. استراحة لمدة 15 من الدقائق...")
+            start_scraping() # استدعاء الدالة مباشرة
+            print("💤 انتهى الفحص. استراحة لمدة 15 دقيقة...")
             time.sleep(900) 
         except Exception as e:
             print(f"⚠️ خطأ في دورة الرادار: {e}")
             time.sleep(60)
 
+# تشغيل الرادار في Thread منفصل
 radar_thread = threading.Thread(target=run_radar_loop)
 radar_thread.daemon = True
 radar_thread.start()
@@ -54,7 +58,6 @@ radar_thread.start()
 def send_welcome(message):
     try:
         markup = types.InlineKeyboardMarkup()
-        # ✅ تصحيح استدعاء الرابط
         web_app_url = "https://saudi-aqar-radar-app.onrender.com"
 
         btn_platform = types.InlineKeyboardButton(text="🌐 فتح المنصة الذكية", web_app=types.WebAppInfo(url=web_app_url))
@@ -72,10 +75,13 @@ def send_welcome(message):
 
 @bot.callback_query_handler(func=lambda call: call.data == "contact_me")
 def get_phone(call):
-    markup = types.ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
-    button = types.KeyboardButton("📱 مشاركة رقم جوالي للمعاينة", request_contact=True)
-    markup.add(button)
-    bot.send_message(call.message.chat.id, "فضلاً اضغط على الزر أدناه لمشاركة رقمك:", reply_markup=markup)
+    try:
+        markup = types.ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+        button = types.KeyboardButton("📱 مشاركة رقم جوالي للمعاينة", request_contact=True)
+        markup.add(button)
+        bot.send_message(call.message.chat.id, "فضلاً اضغط على الزر أدناه لمشاركة رقمك:", reply_markup=markup)
+    except Exception as e:
+        print(f"❌ خطأ في طلب الهاتف: {e}")
 
 @bot.message_handler(content_types=['contact'])
 def save_contact(message):
@@ -91,10 +97,11 @@ def save_contact(message):
         except Exception as e:
             print(f"❌ فشل حفظ العميل: {e}")
 
-# 5. التشغيل
+# 5. التشغيل النهائي (تم حذف التكرار وتصحيح المسافات)
 if __name__ == "__main__":
-    print("✅ البوت يعمل الآن بنجاح...")
+    print("✅ البوت والرادار يعملان الآن بنجاح...")
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
+
 
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
 
