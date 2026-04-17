@@ -2,7 +2,9 @@ import requests
 
 
 def send_to_telegram(data):
-    token = "8637304590:AAGBMvbCVkx4bmFaVUk1AHkr31iBCdyM-eo"
+   # بدلاً من وضع التوكن مباشرة، نجعله يقرأ من Render
+    token = os.getenv("API_TOKEN")
+
     chat_id = "@SaudiAqarRadar"
 
     # 1. تنسيق النص
