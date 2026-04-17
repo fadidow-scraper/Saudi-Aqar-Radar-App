@@ -57,7 +57,7 @@ radar_thread.start()
 def send_welcome(message):
     try:
         markup = types.InlineKeyboardMarkup()
-        web_app_url = "https://onrender.com"
+        web_app_url = "https://saudi-aqar-radar-app.onrender.com/"
         btn_platform = types.InlineKeyboardButton(text="🌐 فتح المنصة الذكية", web_app=types.WebAppInfo(url=web_app_url))
         btn_request = types.InlineKeyboardButton("📞 طلب تواصل", callback_data="contact_me")
         markup.add(btn_platform)
