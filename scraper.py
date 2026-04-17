@@ -24,7 +24,9 @@ def get_random_headers():
     }
 
 
-session.headers.update(headers)
+session.headers.update(HEADERS)
+
+
 class saudirealestateScraper:
     def fetch_page(self, url):
         """جلب محتوى الصفحة مع نظام إعادة محاولة ذكي في حال فشل الاتصال"""
