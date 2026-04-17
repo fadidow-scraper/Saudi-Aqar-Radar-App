@@ -2,14 +2,14 @@ import telebot
 from telebot import types
 import os
 import sqlite3
-import threading  # إضافة مفقودة
+import threading
 import time
 
-# ضع الـ Token الجديد هنا
-API_TOKEN ="8637304590:AAGBMvbCVkx4bmFaVUk1AHkr31iBCdyM-eo"
+# 1. إعداد البوت - يفضل جلب التوكن من Environment Variables
+API_TOKEN = os.getenv("API_TOKEN", "8637304590:AAGBMvbCVkx4bmFaVUk1AHkr31iBCdyM-eo")
 bot = telebot.TeleBot(API_TOKEN)
 
-# 2. إنشاء قاعدة بيانات العملاء
+# 2. إنشاء قاعدة بيانات العملاء (محلية مؤقتاً)
 def init_leads_db():
     try:
         conn = sqlite3.connect('leads.db')
@@ -26,24 +26,26 @@ def init_leads_db():
         conn.commit()
         conn.close()
     except Exception as e:
-        print(f"❌ خطأ قاعدة بيانات: {e}")
+        print(f"❌ خطأ قاعدة بيانات العملاء: {e}")
 
 init_leads_db()
 
-# 3. دالة تشغيل الرادار (main.py) في الخلفية بشكل متكرر
+# 3. دالة تشغيل الرادار (main.py) في الخلفية
 def run_radar_loop():
+    # ننتظر قليلاً قبل أول دورة لضمان استقرار السيرفر
+    time.sleep(10)
     while True:
         try:
             print("🔄 الرادار يبدأ الآن في فحص العقارات الجديدة...")
-            # تشغيل ملف main.py
+            # تشغيل الملف الرئيسي الذي يسحب البيانات
             os.system("python main.py")
             print("💤 انتهى الفحص. الرادار في وضع الاستعداد لمدة 15 دقيقة...")
-            time.sleep(900)
+            time.sleep(900) # فحص كل ربع ساعة
         except Exception as e:
-            print(f"⚠️ خطأ في الرادار: {e}")
+            print(f"⚠️ خطأ في دورة الرادار: {e}")
             time.sleep(60)
 
-# تشغيل مسار الرادار بشكل مستقل لكي لا يعطل ردود البوت
+# تشغيل الرادار في مسار منفصل (Thread) لكي لا يعطل ردود البوت
 radar_thread = threading.Thread(target=run_radar_loop)
 radar_thread.daemon = True
 radar_thread.start()
@@ -53,8 +55,8 @@ radar_thread.start()
 def send_welcome(message):
     try:
         markup = types.InlineKeyboardMarkup()
-        # رابط منصة Streamlit الخاصة بك
-        web_app_url = "https://streamlit.app"
+        # رابط منصة Render الخاصة بك (يجب تغييره لرابط موقعك الحقيقي)
+        web_app_url = os.getenv("WEB_APP_URL", "https://onrender.com")
 
         btn_platform = types.InlineKeyboardButton(text="🌐 فتح المنصة الذكية", web_app=types.WebAppInfo(url=web_app_url))
         btn_request = types.InlineKeyboardButton("📞 طلب تواصل من مستشار", callback_data="contact_me")
@@ -68,7 +70,7 @@ def send_welcome(message):
                          "اضغط على الزر أدناه لتصفح المنصة بالصور والتحليلات.",
                          reply_markup=markup)
     except Exception as e:
-        print(f"❌ خطأ في إرسال START: {e}")
+        print(f"❌ خطأ في تنفيذ أمر START: {e}")
 
 @bot.callback_query_handler(func=lambda call: call.data == "contact_me")
 def get_phone(call):
@@ -76,7 +78,7 @@ def get_phone(call):
         markup = types.ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
         button = types.KeyboardButton("📱 مشاركة رقم جوالي للمعاينة", request_contact=True)
         markup.add(button)
-        bot.send_message(call.message.chat.id, "فضلاً اضغط على الزر لمشاركة رقمك وسنتصل بك فوراً:", reply_markup=markup)
+        bot.send_message(call.message.chat.id, "فضلاً اضغط على الزر أدناه لمشاركة رقمك وسنتصل بك فوراً:", reply_markup=markup)
     except Exception as e:
         print(f"❌ خطأ في طلب الهاتف: {e}")
 
@@ -99,10 +101,11 @@ def save_contact(message):
                              f"✅ شكرًا لك يا {name}! تم استلام طلبك بنجاح، وسيتواصل معك مستشارنا العقاري قريبًا.")
             print(f"🔥 تم حفظ عميل جديد: {name} - {phone}")
         except Exception as e:
-            print(f"❌ فشل حفظ العميل: {e}")
+            print(f"❌ فشل حفظ العميل في DB: {e}")
 
-# 5. تشغيل البوت للاستجابة المستمرة مع نظام حماية من التوقف
+# 5. تشغيل البوت
 if __name__ == "__main__":
     print("✅ البوت مستعد للرد الآن 24/7...")
-    # استخدام infinity_polling مع زيادة الـ timeout
     bot.infinity_polling(timeout=60, long_polling_timeout=60)
+
+
