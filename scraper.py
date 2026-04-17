@@ -28,20 +28,34 @@ session.headers.update(HEADERS)
 
 
 class saudirealestateScraper:
-    def fetch_page(self, url):
-        """جلب محتوى الصفحة مع نظام إعادة محاولة ذكي في حال فشل الاتصال"""
-        for attempt in range(1, MAX_RETRIES + 1):
-            try:
+        def fetch_page(self, url):
+            """جلب محتوى الصفحة مع تجاوز الحماية باستخدام هويات عشوائية وتأخير زمني"""
+            for attempt in range(1, MAX_RETRIES + 1):
+                try:
+                    # 1. توليد هيدرز عشوائي لكل محاولة
+                    current_headers = get_random_headers()
+                    
+                    # 2. إضافة تأخير عشوائي (بين 3 و 7 ثواني) ليبدو السلوك بشرياً
+                    time.sleep(random.uniform(3, 7))
+                    
+                    # 3. إرسال الطلب بالهيدرز الجديد
+                    response = session.get(url, headers=current_headers, timeout=TIMEOUT)
+                    
+                    if response.status_code == 200:
+                        return response.text
+                    
+                    logging.warning(f"⚠️ محاولة {attempt}: رجعت خطأ {response.status_code}")
+                    
+                    # إذا كان الخطأ 403، انتظر فترة أطول قليلاً
+                    if response.status_code == 403:
+                        time.sleep(RETRY_DELAY)
+                        
+                except requests.exceptions.RequestException as e:
+                    logging.error(f"❌ خطأ اتصال في المحاولة {attempt}: {e}")
+                
+                time.sleep(RETRY_DELAY)
+            return None
 
-                response = session.get(url, headers=HEADERS, timeout=TIMEOUT)
-                if response.status_code == 200:
-                    return response.text
-                logging.warning(f"⚠️ محاولة {attempt}: رجعت خطأ {response.status_code}")
-            except requests.exceptions.RequestException as e:
-
-                logging.error(f"❌ خطأ اتصال في المحاولة {attempt}: {e}")
-            time.sleep(RETRY_DELAY)
-        return None
 
     def _clean_number(self, text):
         """دالة داخلية (Helper) لاستخراج الأرقام فقط من أي نص"""
