@@ -5,10 +5,9 @@ beautifulsoup4
 lxml
 openpyxl
 pyTelegramBotAPI
-SQLAlchemy
 sqlalchemy
 arabic-reshaper
-python-bidi
 matplotlib
 psycopg2-binary
+
 
