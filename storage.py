@@ -3,15 +3,17 @@ from sqlalchemy import create_engine, Column, Integer, String
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-# 1. جلب الرابط من Render (إذا كان موجوداً)
-# وإذا لم يكن موجوداً (على لابتوبك) استخدم الرابط المباشر
-NEON_DIRECT_URL = "postgresql://neondb_owner:npg_4BrWxQnT8hZq@ep-muddy-tree-al5y97xf-pooler.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+# جلب الرابط من متغيرات البيئة فقط (أكثر أماناً)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-DATABASE_URL = os.getenv("DATABASE_URL", NEON_DIRECT_URL)
+# إذا لم يجد الرابط (للعمل المحلي فقط) نستخدم الرابط المباشر
+if not DATABASE_URL:
+    DATABASE_URL = "postgresql://neondb_owner:npg_4BrWxQnT8hZq@ep-muddy-tree-al5y97xf-pooler.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require"
 
-# 2. تصحيح البروتوكول (ضروري لـ SQLAlchemy)
+# تصحيح البروتوكول (ضروري لـ SQLAlchemy)
 if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
 
 # 3. إنشاء الاتصال
 engine = create_engine(DATABASE_URL)
