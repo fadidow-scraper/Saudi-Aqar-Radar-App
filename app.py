@@ -86,10 +86,12 @@ else:
                 col_a, col_b = st.columns(2)
                 with col_a:
                     st.link_button("🔗 التفاصيل", row['link'])
-                with col_b:
-                    wa_msg = f"استفسار عن {row['property_type']} في {row['location']}"
-                    # أضف رقمك هنا مكان 9665xxxxxxxx
-                    st.link_button("💬 واتساب", f"https://wa.me{wa_msg}")
+                with col_b: 
+                    wa_number = "0936334225" # ⚠️ ضع رقمك هنا بدون + أو أصفار دولية في البداية
+                    wa_msg = f"أهلاً، استفسار عن {row['property_type']} في {row['location']}"
+                    # تم تعديل الرابط بإضافة / و ?text= ليعمل بشكل صحيح
+                    st.link_button("💬 واتساب", f"https://wa.me{wa_number}?text={wa_msg}")
+
 
     # 6. التحليل البياني
     if st.sidebar.checkbox("📊 إحصائيات سعر المتر"):
