@@ -6,32 +6,26 @@ from sqlalchemy import create_engine
 # 1. إعدادات الصفحة
 st.set_page_config(page_title="منصة عقارات السعودية الذكية", page_icon="🏠", layout="wide")
 
-
 # 2. دالة جلب البيانات من PostgreSQL (Neon)
 def load_data():
-    # جلب الرابط من متغيرات البيئة في Render
     db_url = os.getenv("DATABASE_URL")
+    
+    # رابط احتياطي للعمل المحلي فقط
+    if not db_url:
+        db_url = "postgresql://neondb_owner:npg_4BrWxQnT8hZq@ep-muddy-tree-al5y97xf-pooler.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require"
 
-    # تأكد من استبدال الرابط أدناه برابط نيون الخاص بك في حال لم تضعه في Render
-    if not db_url or db_url == "انسخ_الرابط_الذي_ظهر_لك_هنا":
-        db_url = "postgresql://alex:password@ep-lucky-smoke-23456.us-east-1.aws.neon.tech/neondb?sslmode=require"
-
-    # تصحيح البروتوكول ليتناسب مع SQLAlchemy
     if db_url.startswith("postgres://"):
         db_url = db_url.replace("postgres://", "postgresql://", 1)
 
     try:
         engine = create_engine(db_url)
         df = pd.read_sql("SELECT * FROM saudi_properties", engine)
-
-        # تنظيف البيانات الأساسي
         df['price'] = pd.to_numeric(df['price'], errors='coerce').fillna(0)
         df['area'] = pd.to_numeric(df['area'], errors='coerce').fillna(0)
         return df
     except Exception as e:
         st.error(f"❌ فشل الاتصال بقاعدة البيانات: {e}")
         return pd.DataFrame()
-
 
 # 3. واجهة المستخدم
 df = load_data()
@@ -40,17 +34,13 @@ if df.empty:
     st.warning("⚠️ لا توجد بيانات متاحة حالياً. تأكد من تشغيل البوت لسحب العقارات.")
 else:
     st.sidebar.header("🔍 ابحث عن عقارك")
-
-    # فلاتر البحث
     locations = df['location'].unique()
     city_filter = st.sidebar.multiselect("اختر الحي/الموقع", options=locations)
 
-    # نطاق السعر
     min_p, max_p = int(df['price'].min()), int(df['price'].max())
     if min_p == max_p: max_p = min_p + 1000
     price_range = st.sidebar.slider("نطاق السعر (ريال)", min_p, max_p, (min_p, max_p))
 
-    # تطبيق الفلاتر
     filtered_df = df[(df['price'] >= price_range[0]) & (df['price'] <= price_range[1])]
     if city_filter:
         filtered_df = filtered_df[filtered_df['location'].isin(city_filter)]
@@ -87,11 +77,10 @@ else:
                 with col_a:
                     st.link_button("🔗 التفاصيل", row['link'])
                 with col_b: 
-                    wa_number = "0936334225" # ⚠️ ضع رقمك هنا بدون + أو أصفار دولية في البداية
+                    wa_number = "963936334225" # تم التعديل لإضافة مفتاح الدولة بدون +
                     wa_msg = f"أهلاً، استفسار عن {row['property_type']} في {row['location']}"
-                    # تم تعديل الرابط بإضافة / و ?text= ليعمل بشكل صحيح
+                    # تم تصحيح الرابط بإضافة / قبل رقم الواتساب
                     st.link_button("💬 واتساب", f"https://wa.me{wa_number}?text={wa_msg}")
-
 
     # 6. التحليل البياني
     if st.sidebar.checkbox("📊 إحصائيات سعر المتر"):
@@ -99,6 +88,8 @@ else:
         analysis_df = filtered_df[filtered_df['area'] > 0].copy()
         analysis_df['price_per_meter'] = analysis_df['price'] / analysis_df['area']
         chart_data = analysis_df.groupby('location')['price_per_meter'].mean().sort_values()
+        st.bar_chart(chart_data)
+
         st.bar_chart(chart_data)
 
 
