@@ -9,5 +9,5 @@ sqlalchemy
 arabic-reshaper
 matplotlib
 psycopg2-binary
-
+flask
 
