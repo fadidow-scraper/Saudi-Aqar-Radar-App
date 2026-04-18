@@ -1,6 +1,6 @@
 import telebot
 from telebot import types
-import os
+
 import sqlite3
 import threading
 import time
