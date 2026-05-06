@@ -1,12 +1,11 @@
 import os
 import pandas as pd
-import matplotlib.pyplot as plt
 import re
 from sqlalchemy import create_engine
 from arabic_reshaper import reshape
 
 
-# دالة معالجة النصوص العربية بدون مكتبة bidi المسببة للمشاكل
+# دالة معالجة النصوص العربية (مفيدة للرسائل والتقارير)
 def fix_arabic(text):
     if not text or text == "None": return ""
     return reshape(str(text))
@@ -20,57 +19,51 @@ def get_district_name(text):
 
 def run_full_analysis():
     try:
-        # 1. الربط مع قاعدة بيانات Neon (PostgreSQL) بدلاً من SQLite
-        db_url = os.getenv("DATABASE_URL")
-        if not db_url:
-            print("⚠️ لم يتم العثور على DATABASE_URL")
-            return {}
+        db_path = "sqlite:///./real_estate.db"
+        engine = create_engine(db_path)
 
-        if db_url.startswith("postgres://"):
-            db_url = db_url.replace("postgres://", "postgresql://", 1)
-
-        engine = create_engine(db_url)
+        # قراءة البيانات
         df = pd.read_sql("SELECT * FROM saudi_properties", engine)
 
         if df.empty:
-            print("⚠️ قاعدة البيانات فارغة.")
             return {}
 
-        # 2. تنظيف البيانات
+        # 1. تنظيف البيانات الأساسية
         df['price'] = pd.to_numeric(df['price'], errors='coerce')
         df['area'] = pd.to_numeric(df['area'], errors='coerce')
-        df = df[(df['area'] > 0) & (df['price'] > 0)].dropna(subset=['price', 'area'])
+        df = df[(df['area'] > 20) & (df['price'] > 30000)].dropna(subset=['price', 'area'])
 
-        # 3. حساب سعر المتر
+        # 2. استخراج الحي وسعر المتر
         df['price_per_meter'] = df['price'] / df['area']
         df['district'] = df['location'].apply(get_district_name)
 
-        # استبعاد القيم المتطرفة
-        df_cleaned = df[df['price_per_meter'] <= 50000]
+        # 3. إزالة "القيم الشاذة" (Outliers) لضمان عدم تأثر المتوسط بأسعار وهمية
+        def remove_outliers(group):
+            if len(group) < 3: return group
+            low = group['price_per_meter'].quantile(0.05)
+            high = group['price_per_meter'].quantile(0.95)
+            return group[(group['price_per_meter'] >= low) & (group['price_per_meter'] <= high)]
 
-        # 4. حساب المتوسطات
-        analysis_result = df_cleaned.groupby('district')['price_per_meter'].mean()
+        df_filtered = df.groupby(['district', 'property_type'], group_keys=True).apply(lambda x: remove_outliers(x), include_groups=False).reset_index()
 
-        # 5. رسم المخطط (اختياري - تم تعطيل إظهار الصورة لعدم تعطيل السيرفر)
-        # top_10 = analysis_result.sort_values(ascending=False).head(10)
-        # plt.figure(figsize=(10, 6))
-        # district_labels = [fix_arabic(d) for d in top_10.index]
-        # plt.barh(district_labels, top_10.values, color='coral')
-        # plt.title(fix_arabic('متوسط سعر المتر حسب الحي'))
-        # plt.tight_layout()
-        # plt.savefig('analysis_chart.png') # حفظ كصورة بدلاً من Show
+        # 4. حساب المتوسط والعدد لكل (حي + نوع)
+        stats = df_filtered.groupby(['district', 'property_type'])['price_per_meter'].agg(
+            ['mean', 'count']).reset_index()
 
-        print(f"✅ تم تحديث تحليل {len(df_cleaned)} عقار بنجاح.")
-        return analysis_result.to_dict()
+        # تحويل النتائج لقاموس سهل الاستخدام
+        averages_dict = {}
+        for _, row in stats.iterrows():
+            averages_dict[(row['district'], row['property_type'])] = {
+                'avg': row['mean'],
+                'count': row['count']
+            }
+
+        print(f"📊 تم تحديث رادار السوق: تم تحليل {len(averages_dict)} تصنيف حي/نوع.")
+        return averages_dict
 
     except Exception as e:
-        print(f"❌ خطأ في التحليل: {e}")
+        print(f"❌ خطأ في محرك التحليل: {e}")
         return {}
-
-
-if __name__ == "__main__":
-    results = run_full_analysis()
-    print(results)
 
 
 
