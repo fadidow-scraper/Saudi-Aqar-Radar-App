@@ -1,14 +1,19 @@
-streamlit
-pandas
-requests
-beautifulsoup4
-lxml
-openpyxl
-pyTelegramBotAPI
-sqlalchemy
-arabic-reshaper
-matplotlib
-psycopg2-binary
-flask
-python-dotenv
+# --- مكتبات سحب وتجاوز الحماية ---
+cloudscraper==1.2.71
+beautifulsoup4==4.12.2
+lxml==4.9.3
+urllib3==1.26.16
+
+# --- مكتبات تحليل البيانات وقواعد البيانات ---
+pandas==2.1.0
+sqlalchemy==2.0.20
+arabic-reshaper==3.0.0
+python-dotenv==1.0.0
+
+# --- مكتبات تليجرام والذكاء الاصطناعي ---
+pyTelegramBotAPI==4.13.0
+requests==2.31.0
+
+# --- إضافات تقنية ---
+certifi==2023.7.22
 
